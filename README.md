@@ -7,6 +7,26 @@
 ```
 pip install -r requirements.txt
 ```
+## 프로젝트 구조
+
+```text
+GAIA-DEM-Inspection-Assistant-Program/
+├── app.py                 # 프로그램 실행 및 서버 관리
+├── dem_review/
+│   ├── __init__.py
+│   ├── core.py            # DEM 생성 및 오류 탐지
+│   └── tinlib.py          # TIN 생성 및 보간
+├── model/
+│   ├── model_card.json    # 모델 설정 정보
+│   └── unetpp_best.pt     # U-Net++ 학습 가중치
+├── web/
+│   ├── input.html         # 점군 입력 화면
+│   └── review.html        # 검수 결과 화면
+├── requirements.txt       # 필요 라이브러리
+├── 실행.bat               # Windows 실행 파일
+├── .gitignore
+└── README.md
+```
 
 ## 사용
 1. **`실행.bat` 더블클릭:** 검은 창이 뜨고, 브라우저에 입력 화면이 열립니다. 검은 창은 닫지 마세요. 그 창이 프로그램입니다.
