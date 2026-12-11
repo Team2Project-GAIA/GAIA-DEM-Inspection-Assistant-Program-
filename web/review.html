@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>DEM 1차 검수 보조</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--line:#dfe2e7;--ink:#1d2330;--sub:#646d7c;--acc:#c8322b;--acc2:#2b5fc8;--ok:#1f8a46}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:13px/1.45 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#1d2330;color:#fff}
+header b{font-size:15px;letter-spacing:-.2px}
+header span{color:#aab2c0;font-size:12px}
+main{display:grid;grid-template-columns:1fr 340px;height:calc(100% - 44px)}
+aside{background:var(--panel);overflow:auto;border-right:1px solid var(--line)}
+aside.r{border-right:0;border-left:1px solid var(--line)}
+section{padding:12px 14px;border-bottom:1px solid var(--line)}
+h3{margin:0 0 8px;font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.2px}
+label{display:block;margin:6px 0 3px;color:var(--sub);font-size:12px}
+input[type=text],input[type=number],textarea,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+textarea{height:46px;resize:vertical;font-size:12px}
+input[type=file]{width:100%;font-size:12px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;cursor:pointer}
+button.main{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%;margin-top:10px;padding:9px}
+button:disabled{opacity:.5;cursor:default}
+.hint{color:var(--sub);font-size:11.5px;margin-top:4px}
+.bar{height:5px;background:#eceef1;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--acc2)}
+.jobs div{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.jobs div:hover{background:#f0f2f5}.jobs div.on{background:#e8eefb}
+.tag{font-size:11px;padding:1px 6px;border-radius:10px;background:#eceef1;color:var(--sub);white-space:nowrap}
+.tag.s{background:#e3f3e9;color:var(--ok)}.tag.e{background:#fbe5e4;color:var(--acc)}.tag.run{background:#e3eafb;color:var(--acc2)}
+#mapwrap{position:relative;overflow:hidden;background:#2a2f38;cursor:grab}
+#mapwrap.drag{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage img{position:absolute;left:0;top:0;image-rendering:pixelated;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#hl{position:absolute;border:2px solid #ffe14d;box-shadow:0 0 0 1px #000;pointer-events:none;display:none}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa3b2;font-size:14px;text-align:center;padding:30px}
+.tools{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.96);border-radius:8px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:12px;min-width:200px;cursor:default}
+.tools .t{font-weight:600;margin:6px 0 3px}.tools .t:first-child{margin-top:0}
+.tools label{display:flex;align-items:center;gap:6px;margin:2px 0;color:var(--ink);font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:32px;height:32px;padding:0;font-size:16px;background:rgba(255,255,255,.96)}
+#coord{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;padding:3px 8px;border-radius:4px;font:11.5px Consolas,monospace}
+#scale{position:absolute;left:10px;bottom:10px;color:#fff;font-size:11px;text-shadow:0 0 3px #000}
+#scale i{display:block;height:4px;border:1.5px solid #fff;border-top:0;margin-top:2px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px}.kv b{font-weight:500;color:var(--sub)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:4px 5px;text-align:right;border-bottom:1px solid #eef0f3}th{color:var(--sub);font-weight:600;position:sticky;top:0;background:#fff}
+td:first-child,th:first-child{text-align:left}
+.tb{padding:4px 9px;margin:0 4px 4px 0;font-size:12px;border-radius:14px}.tb.on{background:#1d2330;color:#fff;border-color:#1d2330}.tb.on .hint{color:#c9d0dc}
+select{padding:5px 6px;border:1px solid var(--line);border-radius:6px;font:inherit;width:100%}
+#areas tr{cursor:pointer}#areas tr:hover td{background:#f5f7fa}#areas tr.on td{background:#fff6cc}
+.big{font-size:20px;font-weight:700;letter-spacing:-.4px}
+.dl a{display:block;color:var(--acc2);text-decoration:none;padding:2px 0}.dl a:hover{text-decoration:underline}
+.warn{background:#fff6e0;border:1px solid #f0dca8;border-radius:6px;padding:6px 8px;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<header><b>DEM 1차 검수 보조</b><span id="htitle">검수 보조 화면</span><select id="batchSel" style="display:none;margin-left:12px;max-width:340px;padding:4px 6px;border-radius:6px;font:inherit;font-size:12.5px"></select><a id="newjob" href="/" style="margin-left:auto;color:#fff;text-decoration:none;border:1px solid #4a5366;border-radius:6px;padding:5px 12px;font-size:12.5px">＋ 새 검수</a></header>
+<main>
+<div id="mapwrap">
+  <div id="stage"><div id="hl"></div></div>
+  <div id="empty">결과를 불러오는 중…</div>
+  <div class="tools" id="tools" style="display:none">
+    <div class="t">임계값</div>
+    <div id="thrsel"></div>
+    <div class="t">겹쳐 보기</div>
+    <span id="flagOne"><label><input type="checkbox" id="L_flag" checked><span class="sw" style="background:#ff1e1e"></span>검수 의심 구역</label></span>
+    <span id="flagTyped" style="display:none">
+    <label><input type="checkbox" id="L_r" checked><span class="sw" style="background:#f02828"></span>돌출 의심</label>
+    <label><input type="checkbox" id="L_c" checked><span class="sw" style="background:#3c78ff"></span>깎임 의심</label>
+    <label><input type="checkbox" id="L_u" checked><span class="sw" style="background:#ffd700"></span>유형 불확실</label>
+    </span>
+    <label><input type="checkbox" id="L_prob"><span class="sw" style="background:linear-gradient(90deg,#320a5e,#f98c0a,#fcffa4)"></span>오류 확률</label>
+    <span id="scoreLayers">
+    <label><input type="checkbox" id="L_cmp"><span class="sw" style="background:#1eaa3c"></span>비교 (<span style="color:#1eaa3c">맞힘</span>·<span style="color:#e61e1e">놓침</span>·<span style="color:#2864f0">오탐</span>)</label>
+    <label><input type="checkbox" id="L_truth"><span class="sw" style="background:linear-gradient(90deg,#ffaa00 50%,#aa46e6 50%)"></span>정답 (<span style="color:#e08a00">돌출</span>·<span style="color:#9a3fd6">깎임</span>)</label>
+    </span>
+    <label><input type="checkbox" id="L_edge" checked><span class="sw" style="background:#ffb060"></span>점군 끝 가장자리</label>
+    <div class="t">겹침 진하기</div>
+    <input type="range" id="opa" min="10" max="100" value="70" style="width:100%">
+  </div>
+  <div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="zfit" title="전체 보기">⤢</button></div>
+  <div id="scale"></div>
+  <div id="coord"></div>
+</div>
+
+<aside class="r">
+  <section id="summary"><h3>결과 요약</h3><div class="hint">결과가 없습니다.</div></section>
+  <section>
+    <h3>검수 구역 (확률 높은 순)</h3>
+    <div class="row" style="align-items:center">
+      <div><select id="tsel"><option value="">모든 유형</option><option>돌출</option><option>깎임</option><option>불확실</option></select></div>
+      <div><label style="margin:0"><input type="checkbox" id="noEdge" checked> 가장자리 빼기</label></div>
+    </div>
+    <div class="hint" id="acount"></div>
+    <div style="max-height:46vh;overflow:auto;margin-top:6px">
+      <table><thead><tr id="ahead"></tr></thead><tbody id="areas"></tbody></table>
+    </div>
+  </section>
+  <section class="dl" id="dl"><h3>내려받기</h3></section>
+</aside>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const STATIC = window.__STATIC__ || null;   // 결과 폴더의 viewer.html: 서버 없이 바로 열림
+let JOB = null, RES = null, THR = null, view = {s: 1, tx: 0, ty: 0}, poll = null, logNext = 0;
+
+async function api(path, opt) {
+  const r = await fetch(path, opt); const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+let LAST = '';   // 마지막 로그 한 줄 (오류 안내용). 자세한 진행은 실행.bat 검은 창에 나옴
+function addLog(t) { if (t.trim()) LAST = t; }
+function setStatus(state) {
+  const m = {running: '실행 중… (1 km²당 약 2분, 자세한 진행은 검은 창에 표시)', queued: '실행 준비 중…', done: '완료', error: '오류: ' + LAST.replace(/^\[\s*\d+s\]\s*/, '')};
+  $('#status').textContent = m[state] || ''; $('#status').style.color = state === 'error' ? 'var(--acc)' : '';
+}
+
+// ---------- 결과 보기
+async function loadResult() {
+  RES = await api(`/jobs/${JOB}/result.json?t=${Date.now()}`);
+  showResult();
+}
+const imgSrc = n => STATIC ? STATIC.img[n] : `/jobs/${JOB}/web/${n}?t=${Date.now()}`;
+function showResult() {
+  $('#htitle').textContent = RES.name + ' · ' + RES.inputs.points.join(', ');
+  const g = RES.grid, f = g.web_factor, W = Math.ceil(g.width / f), H = Math.ceil(g.height / f);
+  const st = $('#stage'); st.querySelectorAll('img').forEach(i => i.remove());
+  const add = (id, src) => { const i = new Image(); i.id = id; i.src = imgSrc(src); i.width = W; i.height = H; i.style.display = 'none'; st.insertBefore(i, $('#hl')); return i; };
+  ADD = add;
+  add('I_shade', 'hillshade.png'); add('I_prob', 'prob.png'); add('I_edge', 'edge.png');
+  if (RES.mode === 'score') add('I_truth', 'truth.png');
+  const TY = !!RES.type_rule;
+  RES.thresholds.forEach(t => thrImgs(t));
+  $('#flagOne').style.display = TY ? 'none' : ''; $('#flagTyped').style.display = TY ? '' : 'none';
+  $('#scoreLayers').style.display = RES.mode === 'score' ? '' : 'none';
+  // 임계값: 기본 버튼(0.85·0.80) + 0.05 단위 게이지. 저장된 화면(viewer.html)에서는 기본 버튼만
+  const live = !STATIC && RES.mode !== 'score';
+  $('#thrsel').innerHTML = RES.thresholds.map(t => `<button class="tb" data-t="${t}">${t}${hintThr(t)}</button>`).join('') +
+    (live ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+      <input type="range" id="thrR" min="0.05" max="0.95" step="0.05" value="${RES.thresholds[0]}" style="flex:1">
+      <b id="thrV" style="width:34px;text-align:right">${RES.thresholds[0]}</b></div>
+      <div class="hint" id="thrMsg" style="min-height:16px"></div>` : '');
+  document.querySelectorAll('.tb').forEach(b => b.onclick = () => setThr(b.dataset.t));
+  if (live) { $('#thrR').oninput = e => $('#thrV').textContent = (+e.target.value).toFixed(2); $('#thrR').onchange = e => setThr((+e.target.value).toFixed(2)); }
+  setThr(RES.thresholds[0]);
+  $('#empty').style.display = 'none'; $('#tools').style.display = '';
+  fit(); refresh();
+}
+const tag = t => String(Math.round(parseFloat(t) * 100)).padStart(3, '0');
+let ADD = null;
+function thrImgs(t) {
+  const k = tag(t);
+  if (document.getElementById('I_flag' + k)) { if (!STATIC) ['I_flag', 'I_r', 'I_c', 'I_u'].forEach(p => { const i = document.getElementById(p + k); if (i && !i.dataset.ok) i.dataset.ok = 1; }); return; }
+  ADD('I_flag' + k, `flag_${k}.png`); if (RES.mode === 'score') ADD('I_cmp' + k, `compare_${k}.png`);
+  if (RES.type_rule) { ADD('I_r' + k, `flag_${k}_raised.png`); ADD('I_c' + k, `flag_${k}_cut.png`); ADD('I_u' + k, `flag_${k}_unsure.png`); }
+}
+async function setThr(t) {
+  t = (+t).toFixed(2);
+  if (!RES.areas[tag(t)]) {
+    if (STATIC) return;
+    $('#thrMsg').textContent = `임계값 ${t} 계산 중…`;
+    try {
+      const r = await api(`/api/threshold?job=${JOB}&t=${t}`);
+      RES.areas[tag(t)] = r.rows; RES.stats.flagged_pct[t] = r.flagged_pct; RES.stats.n_areas[t] = r.n_areas;
+    } catch (e) { $('#thrMsg').textContent = e.message; return; }
+  }
+  thrImgs(t); THR = t;
+  document.querySelectorAll('.tb').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if ($('#thrR')) { $('#thrR').value = t; $('#thrV').textContent = t; $('#thrMsg').textContent = ''; }
+  refresh();
+}
+const hintThr = t => ({'0.85': ' <span class="hint">F1 최대</span>', '0.80': ' <span class="hint">미탐 쪽</span>'})[t] || '';
+function refresh() {
+  if (!RES) return;
+  const o = $('#opa').value / 100;
+  document.querySelectorAll('#stage img').forEach(i => i.style.display = 'none');
+  const show = (id, on, op = o) => { const i = document.getElementById(id); if (i && on) { i.style.display = ''; i.style.opacity = op; } };
+  show('I_shade', true, 1);
+  show('I_prob', $('#L_prob').checked);
+  show('I_truth', $('#L_truth').checked);
+  show('I_cmp' + tag(THR), $('#L_cmp').checked && RES.mode === 'score');
+  const cmpOn = $('#L_cmp').checked && RES.mode === 'score';
+  if (RES.type_rule) { [['I_r', '#L_r'], ['I_c', '#L_c'], ['I_u', '#L_u']].forEach(([i, c]) => show(i + tag(THR), $(c).checked && !cmpOn)); }
+  else show('I_flag' + tag(THR), $('#L_flag').checked && !cmpOn);
+  show('I_edge', $('#L_edge').checked, 1);
+  summary(); areas(); downloads();
+}
+['#L_flag', '#L_r', '#L_c', '#L_u', '#L_prob', '#L_cmp', '#L_truth', '#L_edge', '#opa'].forEach(s => $(s).oninput = refresh);
+$('#noEdge').oninput = areas; $('#tsel').oninput = areas;
+
+function pct(x) { return (x * 100).toFixed(1) + '%'; }
+function summary() {
+  const s = RES.stats, t = THR, sc = RES.scores[t];
+  let h = `<h3>결과 요약 — ${esc(RES.name)}</h3>
+  <div class="big"><span style="font-size:15px;font-weight:600">예상 오류 면적 :</span> ${s.flagged_pct[t]}% <span style="font-size:12px;font-weight:400;color:var(--sub)">(임계값 ${t})</span></div>
+  <div class="kv" style="margin-top:8px">
+   ${RES.mode === 'score' ? '<b>모드</b><span>채점 (검증 DEM 있음)</span>' : ''}
+   <b>검수 구역</b><span>${s.n_areas[t].toLocaleString()}개</span>
+   <b>유효 면적</b><span>${s.valid_km2} km² (NoData ${s.nodata_pct}%)</span>
+   <b>격자</b><span>${RES.grid.width} × ${RES.grid.height} m</span>
+   <b>좌표계</b><span>${RES.grid.crs || '<span style="color:var(--acc)">없음</span>'}</span>
+   <b>모델</b><span>${RES.model.arch}, 채널 ${RES.model.input_channels.join('·')}</span>
+   <b>처리 시간</b><span>${RES.seconds}초 (추론 ${RES.predict_seconds}초, ${RES.device})</span>
+  </div>`;
+  const A = RES.areas[tag(t)] || [];
+  if (A.length && A[0].est) {
+    const ar = k => A.filter(a => a.est === k).reduce((x, a) => x + a.area_m2, 0), tot = A.reduce((x, a) => x + a.area_m2, 0) || 1;
+    const cnt = k => A.filter(a => a.est === k).length;
+    h += `<h3 style="margin-top:12px">의심 유형 (추정)</h3><div class="kv">
+      <b style="color:#d42020">돌출</b><span>${cnt('돌출').toLocaleString()}개 · 면적 ${(ar('돌출') / tot * 100).toFixed(0)}%</span>
+      <b style="color:#2f63e0">깎임</b><span>${cnt('깎임').toLocaleString()}개 · 면적 ${(ar('깎임') / tot * 100).toFixed(0)}%</span>
+      <b style="color:#b89500">불확실</b><span>${cnt('불확실').toLocaleString()}개 · 면적 ${(ar('불확실') / tot * 100).toFixed(0)}%</span></div>
+      <div class="hint" style="margin-top:4px">구역 안 지면점 밀도로 추정. 깎임 = 지면점이 빠져 TIN이 덮은 곳, 돌출 = 지면 아닌 점이 지면으로 들어간 곳.</div>`;
+  }
+  if (sc) h += `<h3 style="margin-top:12px">채점 (가장자리 ${RES.options.edge} m 제외)</h3>
+  <table><tr><th></th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+  <tr><td>칸</td><td>${sc.precision.toFixed(3)}</td><td>${sc.recall.toFixed(3)}</td><td>${sc.f1.toFixed(3)}</td></tr></table>
+  <div class="kv" style="margin-top:6px"><b>덩어리 찾음</b><span>${sc.gt_found.toLocaleString()} / ${sc.gt_objects.toLocaleString()} (${pct(sc.gt_found / Math.max(sc.gt_objects, 1))}, ${RES.options.blob_cover * 100}% 이상 칠함)</span>
+  <b>실제 오류 면적</b><span>${sc.error_area_pct}%</span>
+  ${sc.est_accuracy_area_pct != null ? `<b>유형 추정 정확도</b><span>${sc.est_accuracy_area_pct}% (판정한 면적 ${sc.est_decided_area_pct}% 중, 면적 기준)</span>` : ''}
+  ${sc.recall_cut != null ? `<b>유형별 Recall</b><span>돌출 ${sc.recall_raised.toFixed(3)} · 깎임 ${sc.recall_cut.toFixed(3)}</span>` : ''}</div>
+  ${(() => { const A = RES.areas[tag(t)] || [], c = k => A.filter(a => a.type === k).length;
+     return A.length && A[0].type ? `<div class="kv" style="margin-top:4px"><b>검수 구역 유형</b><span>돌출 ${c('돌출').toLocaleString()} · 깎임 ${c('깎임').toLocaleString()} · 오탐 ${c('오탐').toLocaleString()}</span></div>` : ''; })()}`;
+  if (!RES.grid.crs) h += `<div class="warn">LAZ 파일에서 좌표계를 찾지 못했습니다. 내려받은 GeoTIFF·SHP는 GIS에서 위치가 맞지 않을 수 있습니다.</div>`;
+  $('#summary').innerHTML = h;
+}
+function areas() {
+  if (!RES) return;
+  const all = RES.areas[tag(THR)] || [], ne = $('#noEdge').checked, ts = $('#tsel').value;
+  const rows = all.filter(a => !(ne && a.edge) && (!ts || a.est === ts));
+  $('#acount').textContent = `표시 구역 ${rows.length.toLocaleString()}개 / 전체 ${all.length.toLocaleString()}개` + (rows.length > 300 ? ' (위 300개만 표시)' : '');
+  const typed = RES.mode === 'score', hasEst = all.length && all[0].est;
+  const EC = {'돌출': '#d42020', '깎임': '#2f63e0', '불확실': '#b89500'};
+  const TC = {'돌출': '#d97a00', '깎임': '#8a35c9', '오탐': '#2864f0'};
+  $('#ahead').innerHTML = '<th>#</th><th>면적 m²</th>' + (hasEst ? '<th>의심 유형</th>' : '') +
+    (typed ? '<th>정답</th><th>높이차 m</th>' : '<th>최대 확률</th>');
+  $('#areas').innerHTML = rows.slice(0, 300).map(a =>
+    `<tr data-id="${a.id}"><td>${a.rank}</td><td>${a.area_m2}</td>` +
+    (hasEst ? `<td style="color:${EC[a.est]};font-weight:600">${a.est}</td>` : '') +
+    (typed ? `<td style="color:${TC[a.type]}">${a.type}</td><td>${a.dz == null ? '' : (a.dz > 0 ? '+' : '') + a.dz.toFixed(2)}</td>`
+           : `<td>${a.max_prob.toFixed(2)}</td>`) + `</tr>`).join('');
+  [...$('#areas').children].forEach(tr => tr.onclick = () => {
+    [...$('#areas').children].forEach(x => x.classList.remove('on')); tr.classList.add('on');
+    goto(all.find(a => a.id == tr.dataset.id));
+  });
+}
+function downloads() {
+  const k = tag(THR), J = STATIC ? '' : `/jobs/${JOB}/`;
+  const L = [['our_dem.tif', 'DEM (GeoTIFF)'], ['hillshade.tif', '음영기복도 (GeoTIFF)'], ['prob.tif', '오류 확률 (GeoTIFF)'],
+    [`flag_${k}.tif`, `검수 의심 칸 @${THR} (GeoTIFF)`], [`review_areas_${k}.geojson`, `검수 구역 폴리곤 @${THR} (GeoJSON)`],
+    [`review_areas_${k}.shp`, `검수 구역 폴리곤 @${THR} (SHP, .dbf·.shx·.prj 같이 받기)`]];
+  if (RES.mode === 'score') L.push(['mask_min2.tif', '정답 마스크 (GeoTIFF)']);
+  if (!STATIC) L.push(['viewer.html', '이 검수 화면을 파일 하나로 (보내기용, 더블클릭으로 열림)']);
+  $('#dl').innerHTML = '<h3>내려받기</h3>' + L.map(([f, t]) => `<a href="${J}${f}${STATIC ? '' : '?dl=1'}" ${STATIC ? 'download' : ''}>${t}</a>`).join('') +
+    (STATIC ? '<div class="hint">이 화면 파일(viewer.html)과 같은 폴더에 있는 파일을 엽니다.</div>'
+            : `<a href="/api/zip?job=${JOB}" style="font-weight:600;margin-top:4px">결과 전체 (zip)</a>`);
+}
+
+// ---------- 지도 확대·이동
+const wrap = $('#mapwrap');
+function apply() {
+  $('#stage').style.transform = `translate(${view.tx}px,${view.ty}px) scale(${view.s})`;
+  $('#hl').style.borderWidth = (2 / view.s) + 'px';
+  if (!RES) return;
+  const mpp = RES.grid.web_factor / view.s;   // 화면 1px당 m
+  const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(v => v / mpp >= 60) || 5000;
+  $('#scale').innerHTML = `${nice >= 1000 ? nice / 1000 + ' km' : nice + ' m'}<i style="width:${nice / mpp}px"></i>`;
+}
+function fit() {
+  if (!RES) return;
+  const f = RES.grid.web_factor, W = RES.grid.width / f, H = RES.grid.height / f, r = wrap.getBoundingClientRect();
+  view.s = Math.min(r.width / W, r.height / H) * 0.95; view.tx = (r.width - W * view.s) / 2; view.ty = (r.height - H * view.s) / 2; apply();
+}
+function zoomAt(k, cx, cy) {
+  const s2 = Math.min(Math.max(view.s * k, 0.05), 60);
+  view.tx = cx - (cx - view.tx) * s2 / view.s; view.ty = cy - (cy - view.ty) * s2 / view.s; view.s = s2; apply();
+}
+function goto(a) {
+  const f = RES.grid.web_factor, [c0, r0, c1, r1] = a.bbox_px.map(v => v / f), r = wrap.getBoundingClientRect();
+  const w = Math.max(c1 - c0, 1), h = Math.max(r1 - r0, 1);
+  view.s = Math.min(Math.min(r.width / (w + 60 / f), r.height / (h + 60 / f)), 12 * f);
+  view.tx = r.width / 2 - (c0 + w / 2) * view.s; view.ty = r.height / 2 - (r0 + h / 2) * view.s;
+  const hl = $('#hl'); hl.style.display = 'block';
+  Object.assign(hl.style, {left: (c0 - 1) + 'px', top: (r0 - 1) + 'px', width: (w + 2) + 'px', height: (h + 2) + 'px'});
+  apply();
+}
+wrap.addEventListener('wheel', e => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+let drag = null;
+wrap.addEventListener('mousedown', e => { if (e.target.closest('.tools,.zoom')) return; drag = {x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty}; wrap.classList.add('drag'); });
+window.addEventListener('mouseup', () => { drag = null; wrap.classList.remove('drag'); });
+window.addEventListener('mousemove', e => {
+  if (drag) { view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; apply(); }
+  if (!RES) return;
+  const r = wrap.getBoundingClientRect(), f = RES.grid.web_factor;
+  const col = (e.clientX - r.left - view.tx) / view.s * f, row = (e.clientY - r.top - view.ty) / view.s * f;
+  if (col >= 0 && row >= 0 && col < RES.grid.width && row < RES.grid.height)
+    $('#coord').textContent = `X ${(RES.grid.x0 + col).toFixed(1)}  Y ${(RES.grid.ytop - row).toFixed(1)}`;
+});
+$('#zin').onclick = () => { const r = wrap.getBoundingClientRect(); zoomAt(1.5, r.width / 2, r.height / 2); };
+$('#zout').onclick = () => { const r = wrap.getBoundingClientRect(); zoomAt(1 / 1.5, r.width / 2, r.height / 2); };
+$('#zfit').onclick = fit;
+window.addEventListener('resize', apply);
+
+if (STATIC) {
+  document.querySelector('header span').textContent = '저장된 결과 보기 (서버 없이 열림)';
+  document.getElementById('newjob').style.display = 'none';
+  RES = STATIC.res; requestAnimationFrame(showResult);
+} else if (location.protocol === 'file:') {
+  $('#empty').textContent = '이 파일을 직접 열면 동작하지 않습니다. 실행.bat으로 프로그램을 여세요.';
+} else {
+  const QP = new URLSearchParams(location.search);
+  JOB = QP.get('job');
+  if (QP.get('batch')) {   // 여러 파일을 한 번에 검수한 경우: 결과 사이를 오가는 목록
+    const ids = QP.get('batch').split(','), sel = $('#batchSel');
+    sel.style.display = ''; sel.onchange = () => location.href = `/review?job=${sel.value}&batch=${ids.join(',')}`;
+    api('/api/jobs').then(j => { const T = Object.fromEntries(j.jobs.map(x => [x.id, x.title]));
+      sel.innerHTML = ids.map((id, i) => `<option value="${id}" ${id === JOB ? 'selected' : ''}>${i + 1}/${ids.length} · ${esc(T[id] || id)}</option>`).join(''); });
+  }
+  if (!JOB) location.href = '/';
+  else loadResult().catch(e => { $('#empty').textContent = '결과를 불러오지 못했습니다: ' + e.message; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>DEM 1차 검수 보조 — 입력</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--ink:#1d2330;--sub:#646d7c;--line:#dfe2e7;--acc:#c8322b;--acc2:#2b5fc8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font:14px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:#eef0f3}
+header{height:48px;display:flex;align-items:center;gap:14px;padding:0 20px;background:#1d2330;color:#fff}
+header b{font-size:16px}header span{color:#aab2c0;font-size:12.5px}
+.wrap{max-width:860px;margin:36px auto;padding:0 20px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:26px 28px;margin-bottom:18px}
+h2{margin:0 0 4px;font-size:19px;letter-spacing:-.3px}
+.lead{color:var(--sub);margin:0 0 20px;font-size:13px}
+label{display:block;font-size:12.5px;color:var(--sub);margin:16px 0 6px;font-weight:600}
+input[type=text],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit}
+textarea{height:60px;font-size:12.5px;resize:vertical}
+.btns{display:flex;gap:8px}
+button{padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+button:hover{background:#f6f7f9}
+button.go{width:100%;margin-top:22px;padding:14px;font-size:16px;font-weight:700;background:var(--acc);border-color:var(--acc);color:#fff}
+button.go:hover{background:#b02a24}button:disabled{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px}
+th,td{padding:7px 8px;border-bottom:1px solid #eef0f3;text-align:right}th{color:var(--sub);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+.x{color:var(--sub);cursor:pointer;border:0;background:none;padding:0 4px}
+.sum{margin-top:8px;font-size:13px;color:var(--sub)}
+.warn{background:#fff6e0;border:1px solid #f0dca8;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:10px}
+.err{color:var(--acc)}
+.small{font-size:12px;color:var(--sub)}
+#prog{display:none;text-align:center;padding:50px 30px}
+#prog h2{font-size:20px}
+.bar{height:10px;background:#eceef1;border-radius:6px;overflow:hidden;margin:22px auto 10px;max-width:560px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2b5fc8,#4f86f0);transition:width .8s}
+#stage{font-size:15px;margin-top:6px}
+.steps{display:flex;justify-content:center;gap:10px;margin-top:26px;font-size:12.5px;color:var(--sub);flex-wrap:wrap}
+.steps span{padding:5px 11px;border-radius:14px;background:#f1f3f6}.steps span.on{background:#e3eafb;color:var(--acc2);font-weight:600}.steps span.ok{background:#e3f3e9;color:#1f8a46}
+.recent div{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid #f0f2f5;cursor:pointer}
+.recent div:hover{background:#f7f8fa}
+</style>
+</head>
+<body>
+<header><b>DEM 1차 검수 보조</b><span>원시 점군만 넣으면 → DEM 생성 → 오류 의심 구역 표시</span></header>
+<div class="wrap">
+
+<div class="card" id="form">
+  <h2>검수할 점군 넣기</h2>
+  <p class="lead">분류되지 않은 원시 점군(LAS/LAZ)을 고르세요.</p>
+
+  <label>원시 점군</label>
+  <div class="btns">
+    <button id="pf">📄 파일 선택</button>
+    <button id="pd">📁 폴더 선택 (안의 LAS/LAZ 전부)</button>
+  </div>
+  <div id="list"></div>
+  <details style="margin-top:12px"><summary class="small" style="cursor:pointer">경로를 직접 붙여 넣기</summary>
+    <textarea id="paste" placeholder="C:\data\points\A01.laz&#10;C:\data\points  (폴더도 가능, 한 줄에 하나)"></textarea>
+    <button id="addp" style="margin-top:6px">경로 추가</button>
+  </details>
+
+  <label>작업 이름 (선택)</label>
+  <input id="name" type="text" placeholder="비우면 파일 이름 (여러 개면 '이름 · 파일 이름')">
+
+  <button class="go" id="go" disabled>검수 시작</button>
+  <div id="msg"></div>
+</div>
+
+<div class="card" id="prog">
+  <h2 id="ptitle">처리 중</h2>
+  <div class="small" id="pinfo"></div>
+  <div class="bar"><i id="pbar"></i></div>
+  <div id="stage">준비 중</div>
+  <div class="small" id="elapsed" style="margin-top:4px"></div>
+  <div class="steps"><span id="s1">① DEM 생성</span><span id="s2">② 오류 의심 구역 찾기</span><span id="s3">③ 검수 화면 준비</span></div>
+  <div class="small" style="margin-top:26px">끝나면 검수 보조 화면으로 자동으로 넘어갑니다. 실행.bat 검은 창은 닫지 마세요.</div>
+</div>
+
+<div class="card" id="recentCard" style="display:none">
+  <h2 style="font-size:16px">지난 검수 결과</h2>
+  <div class="recent" id="recent"></div>
+</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+let FILES = [];
+
+async function api(path, opt) { const r = await fetch(path, opt); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; }
+
+const dim = f => { const [x0, y0, x1, y1] = f.bounds, r = v => Math.round(v).toLocaleString(); return `${r(x1 - x0)} × ${r(y1 - y0)} m`; };
+function render() {
+  const ok = FILES.filter(f => !f.error);
+  if (!FILES.length) { $('#list').innerHTML = ''; $('#go').disabled = true; return; }
+  const crs = [...new Set(ok.map(f => f.crs || '없음'))];
+  const pts = ok.reduce((a, f) => a + f.points, 0), km2 = ok.reduce((a, f) => a + f.km2, 0);
+  $('#list').innerHTML = `<table><tr><th>파일</th><th>크기 (가로 × 세로)</th><th>면적</th><th></th></tr>` +
+    FILES.map((f, i) => f.error ? `<tr><td>${esc(f.name)}</td><td colspan="2" class="err">${esc(f.error)}</td><td><button class="x" data-i="${i}">✕</button></td></tr>`
+      : `<tr><td title="${esc(f.path)}">${esc(f.name)}</td><td>${dim(f)}</td><td>${f.km2} km²</td><td><button class="x" data-i="${i}">✕</button></td></tr>`).join('') + '</table>' +
+    `<div class="sum">${ok.length}개 파일${ok.length > 1 ? ' (파일마다 따로 검수)' : ''} · 합계 ${km2.toFixed(2)} km² · 예상 처리 시간 약 ${Math.max(1, Math.round(km2 * 2))}분 (CPU 기준)</div>` +
+    '';
+  document.querySelectorAll('.x').forEach(b => b.onclick = () => { FILES.splice(+b.dataset.i, 1); render(); });
+  $('#go').disabled = !ok.length;
+}
+function addFiles(r) {
+  const have = new Set(FILES.map(f => f.path));
+  r.files.forEach(f => { if (!have.has(f.path)) FILES.push(f); });
+  if (!r.files.length) $('#msg').innerHTML = '<div class="warn">선택된 LAS/LAZ 파일이 없습니다.</div>'; else $('#msg').innerHTML = '';
+  render();
+}
+async function pickWith(kind) {
+  $('#msg').innerHTML = '<div class="small" style="margin-top:8px">파일 선택 창이 열렸습니다 (작업 표시줄에서 확인하세요)…</div>';
+  try { addFiles(await api('/api/pick?kind=' + kind)); }
+  catch (e) { $('#msg').innerHTML = `<div class="warn">${esc(e.message)}</div>`; document.querySelector('details').open = true; }
+}
+$('#pf').onclick = () => pickWith('files');
+$('#pd').onclick = () => pickWith('folder');
+$('#addp').onclick = async () => {
+  try { addFiles(await api('/api/inspect', {method: 'POST', body: JSON.stringify({text: $('#paste').value})})); $('#paste').value = ''; }
+  catch (e) { $('#msg').innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
+};
+
+$('#go').onclick = async () => {
+  const ok = FILES.filter(f => !f.error);
+  $('#go').disabled = true;
+  try {
+    const {ids, titles} = await api('/api/run', {method: 'POST', body: JSON.stringify({paths: ok.map(f => f.path), name: $('#name').value})});
+    $('#form').style.display = 'none'; $('#recentCard').style.display = 'none'; $('#prog').style.display = 'block';
+    follow(ids, titles, 0, []);
+  } catch (e) { $('#msg').innerHTML = `<div class="warn">${esc(e.message)}</div>`; $('#go').disabled = false; }
+};
+function follow(ids, titles, k, done) {
+  const id = ids[k], n = ids.length;
+  $('#ptitle').textContent = '처리 중 — ' + titles[k];
+  $('#pinfo').textContent = n > 1 ? `파일 ${k + 1} / ${n}` + (done.length ? ` · 끝난 파일 ${done.length}개` : '') : '';
+  const t = setInterval(async () => {
+    const s = await api('/api/status?job=' + id);
+    $('#pbar').style.width = s.progress + '%';
+    $('#stage').textContent = s.stage;
+    $('#elapsed').textContent = s.elapsed ? `경과 ${Math.floor(s.elapsed / 60)}분 ${s.elapsed % 60}초` : '';
+    const p = s.progress;
+    [['#s1', 0, 65], ['#s2', 65, 92], ['#s3', 92, 100]].forEach(([q, a, b]) => $(q).className = p >= b || s.state === 'done' ? 'ok' : (p >= a ? 'on' : ''));
+    if (s.state !== 'done' && s.state !== 'error') return;
+    clearInterval(t);
+    if (s.state === 'done') done.push(id); else ERRS.push(`${titles[k]}: ${s.stage}`);
+    if (k + 1 < n) { $('#pbar').style.width = '0'; return follow(ids, titles, k + 1, done); }
+    if (done.length) {
+      $('#stage').textContent = '완료 — 검수 화면으로 이동합니다' + (ERRS.length ? ` (실패 ${ERRS.length}개)` : '');
+      if (ERRS.length) alert('처리하지 못한 파일:\n' + ERRS.join('\n'));
+      setTimeout(() => location.href = `/review?job=${done[0]}` + (done.length > 1 ? `&batch=${done.join(',')}` : ''), 600);
+    } else {
+      $('#stage').innerHTML = `<span class="err">${esc(ERRS.join(' / '))}</span>`;
+      $('#elapsed').innerHTML = '<button onclick="location.reload()" style="margin-top:12px">입력 화면으로</button>';
+    }
+  }, 1500);
+}
+let ERRS = [];
+
+(async () => {
+  const j = await api('/api/jobs');
+  if (!j.model_ok) $('#msg').innerHTML = '<div class="warn">model 폴더에 모델 파일이 없습니다.</div>';
+  if (j.jobs.length) {
+    $('#recentCard').style.display = '';
+    $('#recent').innerHTML = j.jobs.map(x => `<div onclick="location.href='/review?job=${x.id}'"><span>${esc(x.title)} <span class="small">· ${esc(x.files.join(', '))}</span></span><span class="small">${x.created.slice(0, 16)} · ${x.km2} km²</span></div>`).join('');
+  }
+})();
+if (location.protocol === 'file:') document.body.innerHTML = '<div class="wrap"><div class="card"><h2>실행.bat으로 여세요</h2><p class="lead">이 파일을 직접 열면 동작하지 않습니다. 프로그램 폴더의 실행.bat을 더블클릭하면 이 화면이 자동으로 열립니다.</p></div></div>';
+</script>
+</body>
+</html>

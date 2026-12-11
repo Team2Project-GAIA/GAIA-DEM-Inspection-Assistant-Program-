@@ -1,0 +1,10 @@
+numpy
+scipy
+laspy[lazrs]
+rasterio
+numba
+triangle
+torch
+matplotlib
+pillow
+pyshp
