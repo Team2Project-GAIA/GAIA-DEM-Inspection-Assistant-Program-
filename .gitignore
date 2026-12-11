@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Numba cache
+*.nbc
+*.nbi
+
+# Generated inspection results
+jobs/
+
+# Virtual environments
+.venv/
+venv/
