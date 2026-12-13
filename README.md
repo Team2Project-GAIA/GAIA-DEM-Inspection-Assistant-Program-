@@ -1,5 +1,7 @@
 # DEM 1차 검수 보조 — 실전용
 ![GAIA-DEM-Inspection-Assistant-Program-](assets/Title.png)
+
+
 원시 점군만 넣으면 우리 방식으로 DEM을 만들고, 오류가 있을 만한 곳을 음영기복도 위에 표시합니다.
 
 
@@ -31,12 +33,19 @@ GAIA-DEM-Inspection-Assistant-Program/
 ## 사용
 1. **`실행.bat` 더블클릭:** 검은 창이 뜨고, 브라우저에 입력 화면이 열립니다. 검은 창은 닫지 마세요. 그 창이 프로그램입니다.
 2. **입력 화면:**
+   ![GAIA-DEM-Inspection-Assistant-Program-](assets/step1.JPG)
+
    - [파일 선택] 또는 [폴더 선택]으로 원시 점군(LAS/LAZ)을 고릅니다. 윈도우 파일 선택 창이 열립니다.
    - 고르면 파일마다 크기(가로 × 세로 m)와 면적이 표시됩니다.
    - 여러 파일을 고르면 파일마다 따로 검수 결과를 만듭니다(차례로 처리). 검수 화면 위쪽 목록에서 파일 사이를 오갈 수 있습니다.
    - 파일은 복사하지 않고 PC 경로 그대로 읽습니다.
 3. **[검수 시작]:** 처리 화면에 진행 막대가 나옵니다. ① DEM 생성 → ② 오류 의심 구역 찾기 → ③ 검수 화면 준비 순서입니다.
+   ![GAIA-DEM-Inspection-Assistant-Program-](assets/step2.JPG)
+
+   
 4. **검수 보조 화면 (자동으로 넘어감):**
+   ![GAIA-DEM-Inspection-Assistant-Program-](assets/step3.JPG)
+   
    - 음영기복도 위에 검수 의심 구역이 돌출(빨강)·깎임(파랑)·불확실(노랑)로 표시됩니다.
    - 임계값은 기본 버튼(0.85 F1 최대, 0.80 미탐 쪽)이나 0.05 단위 게이지로 바꿉니다. 
    - 저장용 viewer.html에서는 기본 두 임계값만 볼 수 있습니다.
