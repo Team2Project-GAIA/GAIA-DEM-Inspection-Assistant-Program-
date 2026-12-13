@@ -1,7 +1,7 @@
 # DEM 1차 검수 보조 — 실전용
-
+![GAIA-DEM-Inspection-Assistant-Program-](assets/Title.png)
 원시 점군만 넣으면 우리 방식으로 DEM을 만들고, 오류가 있을 만한 곳을 음영기복도 위에 표시합니다.
-검증 DEM, 채점 기능은 없습니다. 성능 확인용은 `dem_review_tool`을 쓰세요.
+
 
 ## 설치 (처음 한 번)
 ```
